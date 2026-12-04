@@ -1,0 +1,30 @@
+# Downloaded Python 3.7 build runtime and temporary compiler output
+/.tools/
+/.build_pyc/
+
+# Python cache and local environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Local editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local Sims 4 runtime state (never commit user settings or logs)
+config.json
+hud_state.json
+hud_commands.json
+hud_runtime.json
+hud_prefs.json
+hud.pid
+otters_sims_center.log
+diagnostics.json
+
+# Keep dist/ tracked: it contains the installable mod build.
