@@ -66,10 +66,20 @@ def fnv64(text: str, high_bit: bool = True) -> int:
 # Deterministic resource IDs shared with the script mod
 INTERACTION_NAME = "otters_sims_center:terrain_open_center"
 INTERACTION_INSTANCE_ID = fnv64(INTERACTION_NAME, high_bit=True)
+DRIVE_INTERACTION_NAME = "otters_sims_center:drive_car"
+DRIVE_INTERACTION_ID = fnv64(DRIVE_INTERACTION_NAME, high_bit=True)
 STBL_BASE_ID = fnv64("otters_sims_center:strings_v1", high_bit=False) & 0x00FFFFFFFFFFFFFF
 
 STRING_KEY_BUBBLE = fnv32("otters_sims_center:pie_menu_bubble_name")
 STRING_KEY_TOOLTIP = fnv32("otters_sims_center:pie_menu_tooltip")
+STRING_KEY_DRIVE = fnv32("otters_sims_center:drive_car_name")
+STRING_KEY_DRIVE_TOOLTIP = fnv32("otters_sims_center:drive_car_tooltip")
+
+# Interaction instance id -> expected tuning class name (verified after build)
+EXPECTED_INTERACTIONS = {
+    INTERACTION_INSTANCE_ID: "OttersCenterTerrainInteraction",
+    DRIVE_INTERACTION_ID: "OttersDriveCarInteraction",
+}
 
 
 def build_stbl_v5(entries: Dict[int, str]) -> bytes:
@@ -108,6 +118,19 @@ def build_terrain_interaction_xml() -> bytes:
   <T n="cheat">False</T>
   <T n="display_name">0x{STRING_KEY_BUBBLE:08X}</T>
   <T n="pie_menu_priority">10</T>
+  <E n="target_type">OBJECT</E>
+</I>
+"""
+    return xml.encode("utf-8")
+
+
+def build_drive_interaction_xml() -> bytes:
+    """Build the Otter's Ride 'Drive' pie-menu interaction XML tuning."""
+    xml = f"""<?xml version="1.0" encoding="utf-8"?>
+<I c="OttersDriveCarInteraction" i="interaction" m="otters_sims_center.driving" n="{DRIVE_INTERACTION_NAME}" s="{DRIVE_INTERACTION_ID}">
+  <T n="cheat">False</T>
+  <T n="display_name">0x{STRING_KEY_DRIVE:08X}</T>
+  <T n="pie_menu_priority">12</T>
   <E n="target_type">OBJECT</E>
 </I>
 """
@@ -237,13 +260,20 @@ def verify_package(filepath: str) -> Dict[str, object]:
         if len(raw) != msz:
             raise ValueError(f"Decompressed size mismatch for T={t:#x}")
         if t == TYPE_INTERACTION:
+            instance_id = (ihi << 32) | ilo
+            expected_class = EXPECTED_INTERACTIONS.get(instance_id)
+            if expected_class is None:
+                raise ValueError(f"Unexpected interaction resource id {instance_id}")
             text = raw.decode("utf-8")
-            assert "OttersCenterTerrainInteraction" in text
-            assert str(INTERACTION_INSTANCE_ID) in text
+            assert expected_class in text, f"{expected_class} missing from its tuning XML"
+            assert str(instance_id) in text
             xml_count += 1
         elif t == TYPE_STBL:
             assert raw[:4] == b"STBL"
             stbl_count += 1
+
+    if xml_count != len(EXPECTED_INTERACTIONS):
+        raise ValueError(f"Expected {len(EXPECTED_INTERACTIONS)} interaction XMLs, found {xml_count}")
 
     return {
         "file_size": len(blob),
@@ -268,11 +298,22 @@ def build_otters_package(output_path: str) -> Dict[str, object]:
         compress=True,
     )
 
+    # 1b. Otter's Ride "Drive" interaction XML tuning
+    pkg.add(
+        type_id=TYPE_INTERACTION,
+        group_id=0x00000000,
+        instance_id=DRIVE_INTERACTION_ID,
+        data=build_drive_interaction_xml(),
+        compress=True,
+    )
+
     # 2. STBL v5 for all locales (Group 0x80000000 for custom STBLs)
     stbl_bytes = build_stbl_v5(
         {
             STRING_KEY_BUBBLE: "Otter's Center",
             STRING_KEY_TOOLTIP: "Open Otter's Sims Center controls",
+            STRING_KEY_DRIVE: "Drive",
+            STRING_KEY_DRIVE_TOOLTIP: "Get in and drive this car",
         }
     )
     for locale in SIMS4_LOCALES:

@@ -17,6 +17,12 @@ from otters_sims_center.customer_control import (
     trigger_immediate_customer_refresh,
     unstick_waiting_customers,
 )
+from otters_sims_center.driving import (
+    drive_to_world,
+    get_car_summary_text,
+    spawn_car_near_sim,
+    toggle_driving,
+)
 from otters_sims_center.hud_telemetry import (
     close_overlay_hud,
     launch_overlay_hud,
@@ -208,6 +214,11 @@ def open_main_menu():
             "toggle_hud",
         ),
         (
+            "Car & Driving (Otter's Ride)",
+            "Drive a car around the world, change speed, spawn a car, or travel to another world.",
+            "menu_car",
+        ),
+        (
             "Diagnose Stuck Customers (Dump Snapshot)",
             "Inspect why spawned NPCs are hanging near spawn (writes diagnostics.json).",
             "action_diag",
@@ -251,6 +262,8 @@ def open_main_menu():
             else:
                 close_overlay_hud()
             open_main_menu()
+        elif tag == "menu_car":
+            open_car_menu()
         elif tag == "action_diag":
             rep = run_customer_diagnostics()
             top_states = sorted(
@@ -443,3 +456,99 @@ def show_status_report():
             )
         )
     show_notification("Otter's Center — Store Status", "\n".join(lines))
+
+
+def open_car_menu():
+    """Otter's Ride: drive / speed / spawn / travel controls."""
+    from otters_sims_center import driving
+
+    driving_now = driving._state.active
+    rows = [
+        (
+            "Stop Driving" if driving_now else "Start Driving",
+            "Toggle Otter's Ride on the nearest car. While driving, the car follows your Sim - "
+            "click the ground / queue interactions to steer around the world.",
+            "toggle_drive",
+        ),
+        (
+            "Car Speed  [{:.1f}x]".format(config.car_speed_multiplier),
+            "How much faster your Sim moves while driving.",
+            "menu_car_speed",
+        ),
+        (
+            "Spawn Car Nearby",
+            "Try to create a car object next to your active Sim (if the game has car tunings).",
+            "spawn_car",
+        ),
+        (
+            "Drive to Another World...",
+            "Open the game's Travel flow; a car is re-spawned near your Sim after arrival.",
+            "travel_world",
+        ),
+        (
+            "Car Status",
+            "List cars found on the lot and whether a drive is active.",
+            "car_status",
+        ),
+        (
+            "< Back to Otter's Center",
+            "Return to the main menu.",
+            "back",
+        ),
+    ]
+
+    def _on_pick(tag):
+        if tag == "back":
+            open_main_menu()
+            return
+        if tag == "toggle_drive":
+            ok, msg = toggle_driving()
+            show_notification("Otter's Ride", msg)
+        elif tag == "menu_car_speed":
+            open_car_speed_menu()
+            return
+        elif tag == "spawn_car":
+            ok, msg = spawn_car_near_sim()
+            show_notification("Otter's Ride", msg)
+        elif tag == "travel_world":
+            ok, msg = drive_to_world()
+            show_notification("Otter's Ride", msg)
+        elif tag == "car_status":
+            show_notification("Otter's Ride — Status", get_car_summary_text())
+        open_car_menu()
+
+    _build_picker(
+        "Otter's Ride (Car)",
+        "Drive around the world with the car following your Sim.",
+        rows,
+        _on_pick,
+    )
+
+
+def open_car_speed_menu():
+    """Pick the Otter's Ride speed multiplier."""
+    cur = config.car_speed_multiplier
+    presets = [
+        (1.0, "1.0x - Normal walking speed"),
+        (2.0, "2.0x - Jogging"),
+        (3.0, "3.0x - City driving (default)"),
+        (5.0, "5.0x - Highway"),
+        (8.0, "8.0x - Full send"),
+    ]
+    rows = []
+    for val, desc in presets:
+        marker = "  [ACTIVE]" if abs(cur - val) < 0.01 else ""
+        rows.append(("{:.1f}x{}".format(val, marker), desc, val))
+    rows.append(("< Back to Car Menu", "Return to the car menu.", "back"))
+
+    def _on_pick(tag):
+        if tag == "back":
+            open_car_menu()
+            return
+        config.car_speed_multiplier = float(tag)
+        show_notification(
+            "Otter's Ride",
+            "Car speed set to {:.1f}x.".format(config.car_speed_multiplier),
+        )
+
+    _build_picker("Otter's Ride — Speed", "Current: {:.1f}x".format(cur), rows, _on_pick)

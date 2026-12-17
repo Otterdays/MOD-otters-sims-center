@@ -12,12 +12,14 @@ def _bootstrap():
         # Import modules so commands and hooks register cleanly
         from otters_sims_center import commands  # noqa: F401
         from otters_sims_center.customer_control import install_customer_hooks
+        from otters_sims_center.driving import install_car_hooks
         from otters_sims_center.hud_telemetry import install_hud_hooks
         from otters_sims_center.interactions import install_terrain_injection
 
         install_terrain_injection()
         install_customer_hooks()
         install_hud_hooks()
+        install_car_hooks()
 
         log_info("=== Otter's Sims Center v{} ready! ===".format(MOD_VERSION))
     except Exception as e:

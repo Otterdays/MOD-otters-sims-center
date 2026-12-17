@@ -13,6 +13,8 @@ DEFAULT_CONFIG = {
     "burst_spawn": True,        # Spawn multiple customers per tick when multiplier > 1.0
     "fast_track_entry": True,   # Auto-unstick Small Business customers jammed off-lot in ConsiderVisit/CheckIn
     "hud_enabled": True,        # Export live hud_state.json for the Floating Overlay HUD
+    "car_enabled": True,        # Otter's Ride drivable car feature
+    "car_speed_multiplier": 3.0,  # Route speed boost while driving (1.0 = normal walking speed)
 }
 
 
@@ -106,6 +108,30 @@ class ModConfig(object):
     def hud_enabled(self, value):
         self._data["hud_enabled"] = bool(value)
         self.save()
+
+    @property
+    def car_enabled(self):
+        return bool(self._data.get("car_enabled", True))
+
+    @car_enabled.setter
+    def car_enabled(self, value):
+        self._data["car_enabled"] = bool(value)
+        self.save()
+
+    @property
+    def car_speed_multiplier(self):
+        try:
+            val = float(self._data.get("car_speed_multiplier", 3.0))
+            return max(1.0, min(8.0, round(val, 2)))
+        except Exception:
+            return 3.0
+
+    @car_speed_multiplier.setter
+    def car_speed_multiplier(self, value):
+        val = max(1.0, min(8.0, round(float(value), 2)))
+        self._data["car_speed_multiplier"] = val
+        self.save()
+        log_info("Car speed multiplier set to {:.2f}x".format(val))
 
     def get_effective_lot_cap_override(self):
         """Return int override to pass to SimSpawnerService.set_npc_soft_cap_override, or None for vanilla."""

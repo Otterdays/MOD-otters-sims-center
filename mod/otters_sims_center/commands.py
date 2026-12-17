@@ -11,6 +11,12 @@ from otters_sims_center.customer_control import (
     trigger_immediate_customer_refresh,
     unstick_waiting_customers,
 )
+from otters_sims_center.driving import (
+    drive_to_world,
+    get_car_summary_text,
+    spawn_car_near_sim,
+    toggle_driving,
+)
 from otters_sims_center.hud_telemetry import (
     close_overlay_hud,
     launch_overlay_hud,
@@ -117,3 +123,36 @@ def cmd_otter_unstick(_connection=None):
     cnt = unstick_waiting_customers(immediate=True)
     push_hud_state_now()
     output("Sent {} waiting customer(s) straight into the business!".format(cnt))
+
+
+@sims4.commands.Command("otter.drive", command_type=sims4.commands.CommandType.Live)
+def cmd_otter_drive(_connection=None):
+    output = sims4.commands.CheatOutput(_connection)
+    ok, msg = toggle_driving()
+    output(msg)
+
+
+@sims4.commands.Command("otter.car", command_type=sims4.commands.CommandType.Live)
+def cmd_otter_car(action: str = None, _connection=None):
+    output = sims4.commands.CheatOutput(_connection)
+    action = (action or "status").strip().lower()
+    if action in ("status", "list", "info"):
+        output(get_car_summary_text().replace("\n", " | "))
+    elif action in ("spawn", "summon"):
+        ok, msg = spawn_car_near_sim()
+        output(msg)
+    elif action in ("travel", "world", "drive"):
+        ok, msg = drive_to_world()
+        output(msg)
+    else:
+        output("Usage: otter.car [status|spawn|travel]  (also: otter.drive, otter.carspeed <1-8>)")
+
+
+@sims4.commands.Command("otter.carspeed", command_type=sims4.commands.CommandType.Live)
+def cmd_otter_carspeed(value: float = None, _connection=None):
+    output = sims4.commands.CheatOutput(_connection)
+    if value is None:
+        output("Car speed multiplier: {:.2f}x".format(config.car_speed_multiplier))
+        return
+    config.car_speed_multiplier = value
+    output("Car speed multiplier set to {:.2f}x.".format(config.car_speed_multiplier))

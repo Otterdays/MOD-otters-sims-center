@@ -1,6 +1,7 @@
 # Downloaded Python 3.7 build runtime and temporary compiler output
 /.tools/
 /.build_pyc/
+/.build_car_scan/
 
 # Python cache and local environments
 __pycache__/

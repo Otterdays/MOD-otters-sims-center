@@ -1,0 +1,94 @@
+# Otter's Ride car - Sculta-Pipe source
+# Units in metres, Z-up while modeling (Y = car length, X = width).
+units("m")
+
+# ---------------- body ----------------
+chassis = box(1.80, 4.40, 0.52)
+  | bevel(vertical, 0.18, segs=3)
+  | bevel(top_rim, 0.06, segs=2)
+  | move(0, 0, 0.52)
+
+hood_cut = box(2.4, 2.0, 0.9) | rot(-12, 0, 0) | move(0, 2.45, 0.98)
+trunk_cut = box(2.4, 2.0, 0.9) | rot(10, 0, 0) | move(0, -2.45, 0.95)
+
+arch_front = cyl(0.42, 2.0, axis=x) | move(0, 1.38, 0.36)
+arch_rear = cyl(0.42, 2.0, axis=x) | move(0, -1.38, 0.36)
+
+body = chassis
+  | cut(hood_cut)
+  | cut(trunk_cut)
+  | cut(arch_front)
+  | cut(arch_rear)
+  | mat("otter_paint", color=(0.24, 0.52, 0.46), metallic=0.35, roughness=0.35)
+  | smooth(30)
+
+# ---------------- wheels ----------------
+tire = cyl(0.33, 0.26, axis=x) | mat("car_rubber", color=(0.03, 0.03, 0.03), roughness=0.95)
+hub = cyl(0.17, 0.28, axis=x) | mat("car_rim", color=(0.75, 0.75, 0.78), metallic=0.9, roughness=0.2)
+wheel = tire | add(hub)
+
+wheel_fl = wheel | move(-0.88, 1.38, 0.34)
+wheel_fr = wheel | move(0.88, 1.38, 0.34)
+wheel_rl = wheel | move(-0.88, -1.38, 0.34)
+wheel_rr = wheel | move(0.88, -1.38, 0.34)
+wheels = wheel_fl | add(wheel_fr) | add(wheel_rl) | add(wheel_rr)
+
+# ---------------- cabin / glass ----------------
+cabin = box(1.52, 2.30, 0.60)
+  | bevel(vertical, 0.20, segs=4)
+  | move(0, -0.10, 1.05)
+
+ws_cut = box(2.0, 1.1, 0.8) | rot(32, 0, 0) | move(0, 1.05, 1.42)
+rw_cut = box(2.0, 1.0, 0.8) | rot(-26, 0, 0) | move(0, -1.50, 1.40)
+
+cabin = cabin
+  | cut(ws_cut)
+  | cut(rw_cut)
+  | mat("car_glass", color=(0.05, 0.08, 0.10), metallic=0.1, roughness=0.05, transmission=0.6)
+  | smooth(30)
+
+roof = box(1.42, 1.35, 0.10)
+  | bevel(all, 0.04, segs=2)
+  | move(0, -0.28, 1.36)
+  | mat("otter_paint", color=(0.24, 0.52, 0.46), metallic=0.35, roughness=0.35)
+
+# ---------------- lights, grille, mirrors ----------------
+head_l = box(0.42, 0.08, 0.13)
+  | move(-0.52, 2.20, 0.62)
+  | mat("car_light_front", color=(1.0, 0.97, 0.85), emissive=(0.9, 0.85, 0.55), roughness=0.3)
+head_r = box(0.42, 0.08, 0.13)
+  | move(0.52, 2.20, 0.62)
+  | mat("car_light_front", color=(1.0, 0.97, 0.85), emissive=(0.9, 0.85, 0.55), roughness=0.3)
+head_lights = head_l | add(head_r)
+
+tail_l = box(0.42, 0.08, 0.13)
+  | move(-0.52, -2.20, 0.62)
+  | mat("car_light_rear", color=(0.7, 0.05, 0.05), emissive=(0.55, 0.03, 0.03), roughness=0.3)
+tail_r = box(0.42, 0.08, 0.13)
+  | move(0.52, -2.20, 0.62)
+  | mat("car_light_rear", color=(0.7, 0.05, 0.05), emissive=(0.55, 0.03, 0.03), roughness=0.3)
+tail_lights = tail_l | add(tail_r)
+
+grille = box(0.90, 0.06, 0.18)
+  | move(0, 2.21, 0.45)
+  | mat("car_rubber", color=(0.03, 0.03, 0.03), roughness=0.95)
+
+mirror_l = box(0.12, 0.22, 0.08)
+  | move(-0.90, 0.62, 1.08)
+  | mat("otter_paint", color=(0.24, 0.52, 0.46), metallic=0.35, roughness=0.35)
+mirror_r = box(0.12, 0.22, 0.08)
+  | move(0.90, 0.62, 1.08)
+  | mat("otter_paint", color=(0.24, 0.52, 0.46), metallic=0.35, roughness=0.35)
+mirrors = mirror_l | add(mirror_r)
+
+# ---------------- assembly ----------------
+car = body
+  | add(wheels)
+  | add(cabin)
+  | add(roof)
+  | add(head_lights)
+  | add(tail_lights)
+  | add(mirrors)
+  | add(grille)
+
+car
