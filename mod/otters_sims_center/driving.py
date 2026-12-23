@@ -136,7 +136,21 @@ def _active_sim():
     try:
         info = services.active_sim_info()
         if info is not None:
-            return info.get_sim_instance()
+            sim = info.get_sim_instance()
+            if sim is not None:
+                return sim
+    except Exception:
+        pass
+    # Fallback: first selectable Sim instanced in this zone (e.g. no active Sim set)
+    try:
+        mgr = services.sim_info_manager()
+        if mgr is not None:
+            for sim in mgr.instanced_sims_gen():
+                try:
+                    if getattr(sim, "is_selectable", True):
+                        return sim
+                except Exception:
+                    return sim
     except Exception:
         pass
     return None
@@ -455,7 +469,7 @@ def start_driving(sim=None, car=None):
         return False, "Already driving. Stop first."
     sim = sim or _active_sim()
     if sim is None:
-        return False, "No active Sim."
+        return False, "No active Sim found - select a Sim in Live Mode and try again."
     car = car or find_car_for_sim(sim)
     if car is None:
         return False, "No car found on this lot. Place a car (debug/CC) or use Spawn Car."
@@ -521,7 +535,7 @@ def _first_car_tuning():
 def spawn_car_near_sim(sim=None):
     sim = sim or _active_sim()
     if sim is None:
-        return False, "No active Sim."
+        return False, "No active Sim found - select a Sim in Live Mode and try again."
     try:
         from objects.system import create_object
     except Exception as e:
@@ -647,6 +661,9 @@ if ImmediateSuperInteraction is not None:
 
         def _run_interaction_gen(self, timeline):
             try:
+                log_info(
+                    "Drive bubble clicked: sim={} target={}".format(self.sim, self.target)
+                )
                 ok, msg = toggle_driving(self.sim, self.target)
                 log_info("Drive bubble: {} ({})".format(ok, msg))
             except Exception as e:
